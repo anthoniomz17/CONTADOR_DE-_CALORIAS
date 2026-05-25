@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Registro de Comidas AI</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .app-container {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        h1 {
+            color: #1a73e8;
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        p {
+            color: #5f6368;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .btn {
+            background-color: #1a73e8;
+            color: white;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            width: 100%;
+            display: block;
+            box-sizing: border-box;
+            transition: background-color 0.3s;
+            margin-bottom: 15px;
+        }
+        .btn:hover {
+            background-color: #1557b0;
+        }
+        .btn-camera {
+            background-color: #34a853;
+        }
+        .btn-camera:hover {
+            background-color: #2b8440;
+        }
+        #preview {
+            max-width: 100%;
+            border-radius: 10px;
+            display: none;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        #statusMessage {
+            margin-top: 15px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #ea4335;
+            min-height: 20px;
+        }
+        .result-card {
+            background: #e8f0fe;
+            border: 1px solid #d2e3fc;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 10px;
+            text-align: left;
+            display: none;
+        }
+        .result-card div {
+            margin-bottom: 8px;
+            font-size: 15px;
+            color: #3c4043;
+        }
+        .result-card strong {
+            color: #1a73e8;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #1a73e8;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 10px auto;
+            display: none;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>📸 NutriScan AI</h1>
+        <p>Saca una foto de tu plato para guardar el registro en Google Drive.</p>
+        
+        <label class="btn btn-camera" for="cameraInput">📷 Abrir Cámara</label>
+        <input type="file" id="cameraInput" accept="image/*" capture="environment">
+        
+        <img id="preview" alt="Vista previa del plato">
+        
+        <button class="btn" id="analyzeBtn" style="display: none;">🚀 Analizar y Guardar</button>
+        
+        <div class="loader" id="loadingSpinner"></div>
+        <div id="statusMessage"></div>
+        
+        <div class="result-card" id="resultCard">
+            <div><strong>Alimento:</strong> <span id="resAlimento"></span></div>
+            <div><strong>Porción:</strong> <span id="resPorciones"></span></div>
+            <div><strong>Calorías:</strong> <span id="resCalorias"></span> kcal</div>
+        </div>
+    </div>
+
+    <script>
+        // === CONFIGURACIÓN IMPORTANTE ===
+        // Aquí debes pegar la dirección completa que te entregue Google al implementar el Script anterior
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzWbuRPYi8Y3JOOsaBbN2lTXHN0bJLdwa3zQB1_UT38SpKQ_nBps48FJelnPr-1nc4LgA/exec";
+
+        const cameraInput = document.getElementById('cameraInput');
+        const preview = document.getElementById('preview');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const statusMessage = document.getElementById('statusMessage');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const resultCard = document.getElementById('resultCard');
+        
+        let base64ImageString = "";
+        let imageMimeType = "";
+
+        // Detectar la carga de la foto
+        cameraInput.addEventListener('change', function(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                    analyzeBtn.style.display = 'block';
+                    resultCard.style.display = 'none';
+                    statusMessage.textContent = "";
+                    statusMessage.style.color = "#5f6368";
+                    
+                    const dataUrl = e.target.result;
+                    const parts = dataUrl.split(';');
+                    imageMimeType = parts[0].split(':')[1];
+                    base64ImageString = parts[1].split(',')[1];
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Ejecutar el envío al hacer clic en el botón
+        analyzeBtn.addEventListener('click', function() {
+            if (!base64ImageString) {
+                statusMessage.textContent = "Por favor, toma una foto primero.";
+                return;
+            }
+
+            if (WEB_APP_URL === "AQUÍ_PEGAS_LA_URL_QUE_TE_DE_GOOGLE") {
+                statusMessage.textContent = "Error: Falta configurar la URL de Google Apps Script.";
+                statusMessage.style.color = "#ea4335";
+                return;
+            }
+
+            analyzeBtn.style.display = 'none';
+            loadingSpinner.style.display = 'block';
+            statusMessage.textContent = "La IA está analizando tu comida... esto puede tardar unos segundos.";
+            statusMessage.style.color = "#1a73e8";
+            resultCard.style.display = 'none';
+
+            const payload = {
+                image: base64ImageString,
+                mimeType: imageMimeType
+            };
+
+            fetch(WEB_APP_URL, {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            })
+            .then(response => response.json())
+            .then(result => {
+                loadingSpinner.style.display = 'none';
+                analyzeBtn.style.display = 'block';
+                
+                if (result.status === "success") {
+                    statusMessage.textContent = "¡Guardado exitosamente en tu Google Sheets!";
+                    statusMessage.style.color = "#34a853";
+                    
+                    document.getElementById('resAlimento').textContent = result.data.Alimento;
+                    document.getElementById('resPorciones').textContent = result.data.Porciones;
+                    document.getElementById('resCalorias').textContent = result.data.Calorias;
+                    resultCard.style.display = 'block';
+                    
+                    base64ImageString = "";
+                } else {
+                    statusMessage.textContent = "Error de la IA: " + result.message;
+                    statusMessage.style.color = "#ea4335";
+                }
+            })
+            .catch(error => {
+                loadingSpinner.style.display = 'none';
+                analyzeBtn.style.display = 'block';
+                statusMessage.textContent = "Error de conexión: No se pudo contactar al servidor.";
+                statusMessage.style.color = "#ea4335";
+                console.error("Error detallado:", error);
+            });
+        });
+    </script>
+</body>
+</html>
